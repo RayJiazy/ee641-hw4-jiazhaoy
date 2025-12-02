@@ -1,0 +1,28 @@
+{
+  "mode": "comm",
+  "eval_episodes": 50,
+  "mean_reward": 57.06,
+  "success_rate": 0.12,
+  "args": {
+    "grid_size": [
+      10,
+      10
+    ],
+    "max_steps": 50,
+    "num_episodes": 5000,
+    "batch_size": 32,
+    "lr": 0.0005,
+    "gamma": 0.99,
+    "warmup": 1000,
+    "epsilon_start": 1.0,
+    "epsilon_end": 0.05,
+    "epsilon_decay": 0.999,
+    "hidden_dim": 64,
+    "target_update": 1000,
+    "max_grad_norm": 10.0,
+    "mode": "comm",
+    "disable_comm": false,
+    "seed": 641,
+    "save_freq": 500
+  }
+}

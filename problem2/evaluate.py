@@ -2,13 +2,18 @@
 Evaluation script for trained multi-agent models (CPU only).
 """
 
+import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
 import torch
 import torch.nn as nn
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from typing import Tuple, List, Dict
 import json
-import os
+
 from multi_agent_env import MultiAgentEnv
 from models import AgentDQN
 
@@ -222,7 +227,7 @@ class MultiAgentEvaluator:
         traj_A: List[Tuple[int, int]] = []
         traj_B: List[Tuple[int, int]] = []
 
-        # 初始位置
+        # initial positions
         traj_A.append(self.env.agent_positions[0])
         traj_B.append(self.env.agent_positions[1])
 
@@ -253,11 +258,11 @@ class MultiAgentEvaluator:
         By = [p[1] for p in traj_B]
         Bx = [p[0] for p in traj_B]
 
-        # A / B路径
+        # A / B paths
         plt.plot(Ay, Ax, marker='o', linestyle='-', label='Agent A')
         plt.plot(By, Bx, marker='s', linestyle='--', label='Agent B')
 
-        # 标记起点 / 终点
+        # start positions
         plt.scatter(Ay[0], Ax[0], marker='o', s=100, edgecolors='k', label='A start')
         plt.scatter(By[0], Bx[0], marker='s', s=100, edgecolors='k', label='B start')
 
@@ -283,7 +288,7 @@ class MultiAgentEvaluator:
         heat_B = np.zeros((H, W), dtype=np.float32)
         count_B = np.zeros((H, W), dtype=np.int32)
 
-        # 通过多次 episode 收集 (position, comm)
+        # collect (position, comm) over episodes
         num_episodes = 50
         for _ in range(num_episodes):
             obs_A, obs_B = self.env.reset()
@@ -313,7 +318,7 @@ class MultiAgentEvaluator:
                 if done:
                     break
 
-        # 防止除零
+        # avoid division by zero
         avg_A = np.zeros_like(heat_A)
         maskA = count_A > 0
         avg_A[maskA] = heat_A[maskA] / count_A[maskA]
@@ -365,7 +370,7 @@ def load_trained_models(checkpoint_dir: str, mode: str = "full",
         model_B = torch.jit.load(path_B_ts, map_location="cpu")
         return model_A, model_B
 
-    # 如果没有 TorchScript，就假设有普通权重文件
+    # If no TorchScript, assume regular state dict
     path_A_sd = os.path.join(checkpoint_dir, f"agentA_{mode}.pth")
     path_B_sd = os.path.join(checkpoint_dir, f"agentB_{mode}.pth")
 
@@ -400,9 +405,91 @@ def create_evaluation_report(results: Dict, save_path: str = 'results/evaluation
         json.dump(results, f, indent=2)
 
 
+def aggregate_training_results(modes, results_dir="results",
+                               replay_buffer_size: int = 100000) -> None:
+    """
+    Aggregate training & eval JSON logs into a single summary JSON.
+
+    - Loads train_stats_{mode}.json (generated in training script)
+    - Loads eval_stats_{mode}.json  (generated in training script)
+    - Computes final avg50 reward and success
+    - Saves to summary_training_eval.json
+    """
+    summary = {}
+
+    for mode in modes:
+        train_path = os.path.join(results_dir, f"train_stats_{mode}.json")
+        eval_path = os.path.join(results_dir, f"eval_stats_{mode}.json")
+
+        if not os.path.exists(train_path):
+            print(f"[aggregate] Warning: {train_path} not found, skipping mode={mode}")
+            continue
+
+        with open(train_path, "r") as f:
+            train_stats = json.load(f)
+
+        eval_stats = {}
+        if os.path.exists(eval_path):
+            with open(eval_path, "r") as f:
+                eval_stats = json.load(f)
+        else:
+            print(f"[aggregate] Warning: {eval_path} not found, eval stats missing for mode={mode}")
+
+        rewards = train_stats.get("rewards", [])
+        successes = train_stats.get("successes", [])
+        num_episodes = train_stats.get("num_episodes", len(rewards))
+        args = train_stats.get("args", {})
+
+        rewards = np.array(rewards, dtype=np.float32) if len(rewards) > 0 else np.array([], dtype=np.float32)
+        successes = np.array(successes, dtype=np.float32) if len(successes) > 0 else np.array([], dtype=np.float32)
+
+        window = min(50, len(rewards)) if len(rewards) > 0 else 0
+        if window > 0:
+            final_avg_reward_50 = float(rewards[-window:].mean())
+            final_avg_success_50 = float(successes[-window:].mean())
+        else:
+            final_avg_reward_50 = 0.0
+            final_avg_success_50 = 0.0
+
+        mode_summary = {
+            "mode": mode,
+            "hyperparams": {
+                "learning_rate": args.get("lr", None),
+                "batch_size": args.get("batch_size", None),
+                "epsilon_start": args.get("epsilon_start", None),
+                "epsilon_end": args.get("epsilon_end", None),
+                "epsilon_decay": args.get("epsilon_decay", None),
+                "warmup": args.get("warmup", None),
+                "replay_buffer_size": replay_buffer_size,
+                "hidden_dim": args.get("hidden_dim", None),
+                "target_update": args.get("target_update", None),
+                "max_grad_norm": args.get("max_grad_norm", None),
+            },
+            "training": {
+                "num_episodes": num_episodes,
+                "final_avg_reward_50": final_avg_reward_50,
+                "final_avg_success_50": final_avg_success_50,
+            },
+            "evaluation": {
+                "eval_episodes": eval_stats.get("eval_episodes", None),
+                "mean_reward": eval_stats.get("mean_reward", None),
+                "success_rate": eval_stats.get("success_rate", None),
+            },
+        }
+
+        summary[mode] = mode_summary
+
+    out_path = os.path.join(results_dir, "summary_training_eval.json")
+    with open(out_path, "w") as f:
+        json.dump(summary, f, indent=2)
+
+    print(f"[aggregate] Saved training/eval summary to {out_path}")
+
+
 def main():
     """
-    Run full evaluation suite on trained models for all modes.
+    Run full evaluation suite on trained models for all modes,
+    and aggregate training/eval logs into a summary JSON.
     """
     checkpoint_dir = os.path.join("results", "agent_models")
     os.makedirs("results", exist_ok=True)
@@ -410,6 +497,7 @@ def main():
     modes = ["independent", "comm", "full"]
     all_results = {}
 
+    # 1) 环境下跑 policy，得到 performance + communication + 轨迹/heatmap
     for mode in modes:
         print(f"\n==== Evaluating mode: {mode} ====")
         model_A, model_B = load_trained_models(checkpoint_dir, mode=mode, hidden_dim=128)
@@ -423,10 +511,6 @@ def main():
         comm_stats = evaluator.analyze_communication(num_episodes=50)
         print("Communication:", comm_stats)
 
-        # generalization over random configs
-        gen_stats = evaluator.test_generalization(num_configs=5)
-        print("Generalization:", gen_stats)
-
         traj_path = f"results/trajectory_{mode}.png"
         heatmap_path = f"results/comm_heatmap_{mode}.png"
         evaluator.visualize_trajectory(save_path=traj_path)
@@ -436,7 +520,6 @@ def main():
             "mode": mode,
             "performance": perf_stats,
             "communication": comm_stats,
-            "generalization": gen_stats,
             "plots": {
                 "trajectory": traj_path,
                 "comm_heatmap": heatmap_path,
@@ -448,6 +531,12 @@ def main():
         all_results[mode] = mode_results
 
     create_evaluation_report(all_results, save_path="results/evaluation_report_all_modes.json")
+
+    # 2) 再基于训练脚本生成的 JSON 做一次聚合：
+    #    - hyperparameters
+    #    - final train curves统计
+    #    - final eval success rates
+    aggregate_training_results(modes, results_dir="results")
 
 
 if __name__ == '__main__':

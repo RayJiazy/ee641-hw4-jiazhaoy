@@ -1,0 +1,24 @@
+{
+  "mode": "comm",
+  "performance": {
+    "num_episodes": 100,
+    "mean_reward": 55.40700149536133,
+    "std_reward": 41.43744659423828,
+    "success_rate": 0.10999999940395355,
+    "best_success_avg50": 0.14000000059604645,
+    "mean_steps": 45.66999816894531,
+    "std_steps": 12.344274520874023
+  },
+  "communication": {
+    "num_samples": 2343,
+    "mean_comm_A": 0.9329858422279358,
+    "std_comm_A": 0.05714379996061325,
+    "mean_comm_B": 0.07057998329401016,
+    "std_comm_B": 0.023384759202599525,
+    "corr_AB": -0.2273499007341109
+  },
+  "plots": {
+    "trajectory": "results/trajectory_comm.png",
+    "comm_heatmap": "results/comm_heatmap_comm.png"
+  }
+}

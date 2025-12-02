@@ -1,0 +1,74 @@
+{
+  "independent": {
+    "mode": "independent",
+    "performance": {
+      "num_episodes": 100,
+      "mean_reward": 46.492008209228516,
+      "std_reward": 46.04843521118164,
+      "success_rate": 0.0,
+      "best_success_avg50": 0.0,
+      "mean_steps": 50.0,
+      "std_steps": 0.0
+    },
+    "communication": {
+      "num_samples": 2500,
+      "mean_comm_A": 0.2457549273967743,
+      "std_comm_A": 0.04769374057650566,
+      "mean_comm_B": 0.33926695585250854,
+      "std_comm_B": 0.10828254371881485,
+      "corr_AB": -0.08888000339528754
+    },
+    "plots": {
+      "trajectory": "results/trajectory_independent.png",
+      "comm_heatmap": "results/comm_heatmap_independent.png"
+    }
+  },
+  "comm": {
+    "mode": "comm",
+    "performance": {
+      "num_episodes": 100,
+      "mean_reward": 55.40700149536133,
+      "std_reward": 41.43744659423828,
+      "success_rate": 0.10999999940395355,
+      "best_success_avg50": 0.14000000059604645,
+      "mean_steps": 45.66999816894531,
+      "std_steps": 12.344274520874023
+    },
+    "communication": {
+      "num_samples": 2343,
+      "mean_comm_A": 0.9329858422279358,
+      "std_comm_A": 0.05714379996061325,
+      "mean_comm_B": 0.07057998329401016,
+      "std_comm_B": 0.023384759202599525,
+      "corr_AB": -0.2273499007341109
+    },
+    "plots": {
+      "trajectory": "results/trajectory_comm.png",
+      "comm_heatmap": "results/comm_heatmap_comm.png"
+    }
+  },
+  "full": {
+    "mode": "full",
+    "performance": {
+      "num_episodes": 100,
+      "mean_reward": 50.52399826049805,
+      "std_reward": 46.814762115478516,
+      "success_rate": 0.0,
+      "best_success_avg50": 0.0,
+      "mean_steps": 50.0,
+      "std_steps": 0.0
+    },
+    "communication": {
+      "num_samples": 2500,
+      "mean_comm_A": 0.9130353331565857,
+      "std_comm_A": 0.014374818652868271,
+      "mean_comm_B": 0.2287367731332779,
+      "std_comm_B": 0.15102271735668182,
+      "corr_AB": 0.591839893425573
+    },
+    "plots": {
+      "trajectory": "results/trajectory_full.png",
+      "comm_heatmap": "results/comm_heatmap_full.png"
+    }
+  }
+}

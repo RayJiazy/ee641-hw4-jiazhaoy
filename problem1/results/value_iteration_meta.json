@@ -1,0 +1,6 @@
+{
+  "algorithm": "value_iteration",
+  "iterations": 31,
+  "gamma": 0.95,
+  "epsilon": 0.0001
+}

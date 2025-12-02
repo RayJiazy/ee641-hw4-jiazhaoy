@@ -1,5 +1,8 @@
 # EE 641 - Homework 4: Reinforcement Learning Foundations
 
+Name: Zhaoyan Jia
+USCID: 4495872525
+
 Starter code for implementing dynamic programming and deep reinforcement learning algorithms.
 
 ## Structure
@@ -29,10 +32,8 @@ python visualize.py
 ### Problem 2: Multi-Agent DQN
 ```bash
 cd problem2
-python train.py --seed 641 --num_episodes 5000
+python train.py --seed 641 --mode independent
+python train.py --seed 641 --mode full
+python train.py --seed 641 --mode comm
 python evaluate.py
 ```
-
-## Full Assignment
-
-See the course website for complete assignment instructions, deliverables, and submission requirements.

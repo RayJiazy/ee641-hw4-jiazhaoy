@@ -1,0 +1,9 @@
+{
+  "gamma": 0.95,
+  "epsilon": 0.0001,
+  "max_iterations": 1000,
+  "value_iteration_iterations": 31,
+  "q_iteration_iterations": 31,
+  "policies_match": true,
+  "value_max_abs_diff": 0.0
+}
